@@ -1,0 +1,226 @@
+FACT
+
+ASSUME CS:CODE,DS:DATA
+DATA SEGMENT
+NUM DB 05H
+DATA ENDS
+CODE SEGMENT
+START:MOV AX,DATA
+      MOV DS,AX
+      MOV CL,NUM
+      MOV AX,1
+FACT: MUL CL
+      DEC CL
+      JNZ FACT
+      MOV AH,4CH
+      INT 21H
+CODE ENDS
+END START
+
+
+mod 0
+
+MOV AX,0000H
+MOV DX,0FF C6H ; Configure 8255 in Mode 0
+MOV AL,90H     ; Port A as input, Port B as output
+OUT DX,AL
+MOV DX,0FFC0H  ; Port A address
+IN  AL,DX
+MOV DX,0FFC2H  ; Port B address
+OUT DX,AL
+
+
+mod 1
+
+MOV AX,0000H
+MOV DX,0FFC6H ; Move control register to DX
+MOV AL,B0H    ; Port A as input in Mode 1, Port B as output in Mode 0
+OUT DX,AL
+MOV DX,0FFC0H ; Port A address
+IN AL,DX
+MOV DX,0FFC2H ; Port B address
+OUT DX,AL
+
+odd/EVEN
+
+ASSUME CS:CODE, DS:DATA
+DATA SEGMENT
+NUM DB 50H
+DATA ENDS
+CODE SEGMENT
+START: MOV AX,DATA
+       MOV DS,AX
+       MOV AL,NUM
+       TEST AL,01H
+       JZ EVENN
+       MOV BL,0
+       JMP ENDPRO
+EVENN: MOV BL,1
+ENDPRO:  MOV AH,4CH
+      INT 21H
+CODE ENDS
+END START
+
+replace
+ASSUME CS:CODE, DS:DATA
+
+DATA SEGMENT
+LIST DB 05H, 02H, 04H, 01H, 03H
+OLD  DB 03H
+NEW  DB 07H
+DATA ENDS
+
+CODE SEGMENT
+START:
+    MOV AX, DATA      ; Load address of DATA segment
+    MOV DS, AX        ; Initialize DS
+
+    LEA SI, LIST      ; Load effective address (offset) of LIST into SI
+    MOV CX, 5         ; 5 elements in the list
+    MOV AL, OLD       ; OLD value to find
+    MOV BL, NEW       ; NEW value to replace with
+
+REPLACE_LOOP:
+    CMP [SI], AL      ; Compare current element with OLD
+    JNE SKIP
+    MOV [SI], BL      ; Replace with NEW if equal
+
+SKIP:
+    INC SI            ; Move to next element
+    LOOP REPLACE_LOOP
+
+    MOV AH, 4CH
+    INT 21H
+CODE ENDS
+END START
+
+SEARCH_LOOP
+ASSUME CS:CODE, DS:DATA
+DATA SEGMENT
+LIST DB 05H,02H,04H,01H,03H
+KEY DB 01H
+DATA ENDS
+CODE SEGMENT
+START:
+    MOV AX, DATA
+    MOV DS, AX
+
+    LEA SI, LIST   
+    MOV CX, 5        
+    MOV AL, KEY
+    MOV BL, 0   
+
+SEARCH_LOOP:
+    CMP [SI], AL
+    JE FOUND
+    INC SI
+    INC BL
+    LOOP SEARCH_LOOP
+
+NOT_FOUND:
+    MOV BYTE PTR [2020H], -1
+    JMP END_PROG
+
+FOUND:
+    MOV [2020H], BL
+
+END_PROG:
+    MOV AH, 4CH
+    INT 21H
+CODE ENDS
+END START
+
+
+sort
+ASSUME CS:CODE,DS:DATA
+DATA SEGMENT
+LIST DB 05H,02H,04H,01H,03H
+DATA ENDS
+CODE SEGMENT
+START: MOV AX,DATA
+       MOV DS,AX
+       MOV CX,5
+       DEC CX
+OUTER: LEA SI,LIST
+       MOV DX,CX
+INNER_LOOP:
+  MOV AL,[SI]
+  CMP AL,[SI+1]
+  JBE SKIP_SWAP
+  XCHG AL,[SI+1]
+  MOV [SI],AL
+SKIP_SWAP:
+  INC SI
+  DEC DX
+  JNZ INNER_LOOP
+  DEC CX
+  JNZ OUTER
+  MOV AH,4CH
+  INT 21H
+CODE ENDS
+END START
+
+
+motor
+MOV AX,0000 
+MOV DX,OFFE6 
+MOV AL,80 
+OUT DX,AL 
+MOV DX,OFFE0 
+MOV AL,11 
+L1: OUT DX,AL 
+CALL DELAY 
+RCR AL,1 
+JMP L1 
+DELAY: MOV CX,800H 
+L2: LOOP L2 
+RET 
+END
+
+string 
+ASSUME CS:CODE, DS:DATA
+
+DATA SEGMENT
+    STR1 DB "hello$"
+    STR2 DB "helloo$"
+
+    MSG1 DB "Equal$"
+    MSG2 DB "Not Equal$"
+DATA ENDS
+
+CODE SEGMENT
+START:
+    MOV AX, DATA       ; Initialize DS
+    MOV DS, AX
+
+    LEA SI, STR1       ; Load address of STR1
+    LEA DI, STR2       ; Load address of STR2
+
+LOOP1:
+    MOV AL, [SI]       ; Load byte from STR1
+    MOV BL, [DI]       ; Load byte from STR2
+    CMP AL, BL         ; Compare characters
+    JNE NEQUAL         ; If not equal, jump to NEQUAL
+    CMP AL, '$'        ; End of string?
+    JE EQUAL           ; If '$', strings are equal
+    INC SI             ; Move to next char in STR1
+    INC DI             ; Move to next char in STR2
+    JMP LOOP1          ; Repeat
+
+NEQUAL:
+    LEA DX, MSG2       ; Load "Not Equal"
+    JMP PRINT
+
+EQUAL:
+    LEA DX, MSG1       ; Load "Equal"
+
+PRINT:
+    MOV AH, 09H        ; DOS print string function
+    INT 21H
+
+EXIT:
+    MOV AH, 4CH        ; Exit program
+    INT 21H
+
+CODE ENDS
+END START
